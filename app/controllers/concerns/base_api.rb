@@ -40,7 +40,7 @@ module BaseApi
   end
 
   def render_unprocessable_entity_response
-    render json: { errors: resource.errors }, status: :unprocessable_entity
+    render json: { errors: resource.errors }, status: :unprocessable_content
   end
 
   def model_name
