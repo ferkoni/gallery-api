@@ -7,4 +7,13 @@ Rails.application.routes.draw do
   get "health" => "health#show"
 
   devise_for :users
+
+  namespace :api do
+    resources :users, only: [ :create ] do
+      collection do
+        post :login
+        delete :logout
+      end
+    end
+  end
 end

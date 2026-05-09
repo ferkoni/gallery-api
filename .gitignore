@@ -35,3 +35,9 @@
 
 # Ignore vscode
 /.vscode
+
+# Ignore rubymine
+/.idea
+
+# Ignore coverage
+/coverage

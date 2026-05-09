@@ -14,8 +14,8 @@ gem "importmap-rails"
 gem "turbo-rails"
 # Hotwire's modest JavaScript framework [https://stimulus.hotwired.dev]
 gem "stimulus-rails"
-# Build JSON APIs with ease [https://github.com/rails/jbuilder]
-gem "jbuilder"
+
+gem "jsonapi-serializer", "2.2.0"
 
 # Authentication
 gem "devise"
@@ -70,4 +70,5 @@ end
 group :test do
   gem "shoulda-matchers"
   gem "factory_bot_rails"
+  gem "simplecov", require: false
 end
