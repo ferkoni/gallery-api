@@ -5,6 +5,7 @@ module BaseApi
     before_action :authenticate_user!
 
     rescue_from ActiveRecord::RecordInvalid, with: :render_unprocessable_entity_response
+    rescue_from ActiveRecord::RecordNotFound, with: :render_not_found_response
   end
 
   def index
@@ -41,6 +42,10 @@ module BaseApi
 
   def render_unprocessable_entity_response
     render json: { errors: resource.errors }, status: :unprocessable_content
+  end
+
+  def render_not_found_response
+    render json: { errors: "Not found" }, status: :not_found
   end
 
   def model_name
