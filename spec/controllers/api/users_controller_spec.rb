@@ -127,7 +127,7 @@ RSpec.describe Api::UsersController, type: :controller do
       it 'issues a token that matches the new jti' do
         post :login, params: login_params, as: :json
         token = JSON.parse(response.body)['token']
-        payload = JWT.decode(token, Rails.application.credentials.secret_key_base, true, algorithms: [ 'HS256' ]).first
+        payload = JWT.decode(token, Rails.application.secret_key_base, true, algorithms: [ 'HS256' ]).first
         expect(payload['jti']).to eq(user.reload.jti)
       end
     end

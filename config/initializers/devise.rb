@@ -310,7 +310,7 @@ Devise.setup do |config|
 
   # ==> Configuration for devise-jwt
   config.jwt do |jwt|
-    jwt.secret = Rails.application.credentials.secret_key_base
+    jwt.secret = Rails.application.secret_key_base
   end
 
   # ==> Configuration for :registerable
