@@ -1,6 +1,8 @@
 class Api::AlbumsController < ApplicationController
   include BaseApi
 
+  before_action :authorize_resource!, only: [:show, :create, :update, :destroy]
+
   protected
 
   def resources

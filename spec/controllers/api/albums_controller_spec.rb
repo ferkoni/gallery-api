@@ -32,6 +32,32 @@ RSpec.describe Api::AlbumsController, type: :controller do
     end
   end
 
+  describe "GET #show" do
+    before { sign_in user }
+
+    let(:album) { create(:album, user: user) }
+
+    it "returns http ok" do
+      get :show, params: { id: album.id }, as: :json
+      expect(response).to have_http_status(:ok)
+    end
+
+    it "returns 404 for another user's album" do
+      other_album = create(:album, user: other_user)
+      get :show, params: { id: other_album.id }, as: :json
+      expect(response).to have_http_status(:not_found)
+    end
+
+    context "without a token" do
+      before { sign_out user }
+
+      it "returns http unauthorized" do
+        get :show, params: { id: album.id }, as: :json
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+  end
+
   describe "POST #create" do
     before { sign_in user }
 
