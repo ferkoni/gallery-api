@@ -16,6 +16,10 @@ class Images::Destroy < Images::Base
   rescue *S3_ERRORS => e
     failure("Could not delete image from S3: #{e.message}")
   rescue ActiveRecord::RecordNotDestroyed => e
+    # S3 object was already deleted but the DB record survived. Log the key so
+    # it can be cleaned up manually if needed.
+    Rails.logger.error "Images::Destroy — S3 object deleted but DB destroy failed " \
+                       "(s3_key: #{@image.s3_key}): #{e.message}"
     failure(e.message)
   end
 end

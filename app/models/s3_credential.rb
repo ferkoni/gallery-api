@@ -83,11 +83,14 @@ class S3Credential < ApplicationRecord
   #
   # Two calls are needed because head_bucket only checks that the bucket exists
   # and is accessible — it does not verify write permission. put_object confirms
-  # the IAM user has s3:PutObject on this bucket.
+  # the IAM user has s3:PutObject on this bucket. The probe object is deleted
+  # immediately after the write so it does not accumulate in the bucket.
   def reachable?
     client = s3_client
+    probe_key = "probe/connectivity-check-#{SecureRandom.uuid}"
     client.head_bucket(bucket: bucket)
-    client.put_object(bucket: bucket, key: "probe/connectivity-check", body: "ok")
+    client.put_object(bucket: bucket, key: probe_key, body: "ok")
+    client.delete_object(bucket: bucket, key: probe_key)
     true
   rescue Aws::S3::Errors::NoSuchBucket,
          Aws::S3::Errors::Forbidden,

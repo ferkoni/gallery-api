@@ -231,10 +231,11 @@ RSpec.describe S3Credential, type: :model do
 
     before { allow(credential).to receive(:s3_client).and_return(client) }
 
-    context "when both calls succeed" do
+    context "when all three calls succeed (head_bucket, put_object, delete_object)" do
       before do
         allow(client).to receive(:head_bucket)
         allow(client).to receive(:put_object)
+        allow(client).to receive(:delete_object)
       end
 
       it { expect(credential.reachable?).to be(true) }

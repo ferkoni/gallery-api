@@ -52,7 +52,7 @@ class Api::ImagesController < ApplicationController
     )
 
     if result.success?
-      render json: {}, status: :no_content
+      head :no_content
     else
       render json: { errors: result.error }, status: :unprocessable_content
     end
@@ -69,6 +69,6 @@ class Api::ImagesController < ApplicationController
 
   def model_name = Image
   def serializer = ImageSerializer
-  def resource_params = params.require(:image).permit(:title, :s3_key, :album_id)
+  def resource_params = params.require(:image).permit(:title, :album_id)
   def new_resource_params = resource_params.merge(user: current_user)
 end

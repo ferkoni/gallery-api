@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe Images::Destroy, type: :model do
+RSpec.describe Images::Destroy, type: :service do
   let(:user) { create(:user) }
   let(:album) { create(:album, user: user) }
   let!(:image) { create(:image, user: user, album: album) }

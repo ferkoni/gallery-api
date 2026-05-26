@@ -14,7 +14,7 @@ class Api::AlbumsController < ApplicationController
     )
 
     if result.success?
-      render json: {}, status: :no_content
+      head :no_content
     else
       render json: { errors: result.error }, status: :unprocessable_content
     end

@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe Images::Upload, type: :model do
+RSpec.describe Images::Upload, type: :service do
   let(:user) { create(:user) }
   let(:album) { create(:album, user: user) }
   let(:credential) { instance_double(S3Credential, persisted?: true) }
