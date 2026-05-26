@@ -12,11 +12,7 @@ Rails.application.routes.draw do
   namespace :api do
     resources :albums, only: [ :index, :show, :create, :update, :destroy ]
     resource :s3_credentials, only: [ :update, :destroy ]
-    resources :images, only: [ :index, :show, :create, :destroy ] do
-      member do
-        get :url
-      end
-    end
+    resources :images, only: [ :index, :show, :create, :destroy ]
 
     resources :users, only: [ :create ] do
       collection do

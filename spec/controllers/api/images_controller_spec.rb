@@ -4,7 +4,8 @@ RSpec.describe Api::ImagesController, type: :controller do
   let(:user) { create(:user) }
   let(:other_user) { create(:user) }
   let(:album) { create(:album, user: user) }
-  let(:credential) { instance_double(S3Credential, persisted?: true) }
+  let(:presigned_url) { "https://my-bucket.s3.us-east-1.amazonaws.com/albums/1/uuid/photo.jpg?sig=abc" }
+  let(:credential) { instance_double(S3Credential, persisted?: true, presigned_get_url: presigned_url) }
 
   before { allow_any_instance_of(User).to receive(:s3_credential).and_return(credential) }
 
@@ -38,6 +39,15 @@ RSpec.describe Api::ImagesController, type: :controller do
       expect(ids).to eq([ image_in.id ])
     end
 
+    it "includes a presigned url for each image" do
+      create(:image, user: user, album: album)
+
+      get :index, as: :json
+
+      url = JSON.parse(response.body).dig("data", 0, "attributes", "url")
+      expect(url).to eq(presigned_url)
+    end
+
     context "without a token" do
       before { sign_out user }
 
@@ -56,6 +66,12 @@ RSpec.describe Api::ImagesController, type: :controller do
     it "returns http ok" do
       get :show, params: { id: image.id }, as: :json
       expect(response).to have_http_status(:ok)
+    end
+
+    it "includes a presigned url" do
+      get :show, params: { id: image.id }, as: :json
+      url = JSON.parse(response.body).dig("data", "attributes", "url")
+      expect(url).to eq(presigned_url)
     end
 
     it "returns 403 for another user's image" do
@@ -99,6 +115,12 @@ RSpec.describe Api::ImagesController, type: :controller do
         json = JSON.parse(response.body)
         expect(json.dig("data", "attributes", "title")).to eq(image.title)
       end
+
+      it "includes a presigned url in the response" do
+        post :create, params: { image: { file: "stub", title: "Beach", album_id: album.id } }, as: :json
+        json = JSON.parse(response.body)
+        expect(json.dig("data", "attributes", "url")).to eq(presigned_url)
+      end
     end
 
     context "when the service fails" do
@@ -121,59 +143,6 @@ RSpec.describe Api::ImagesController, type: :controller do
 
       it "returns http unauthorized" do
         post :create, params: { image: { file: "stub", album_id: album.id } }, as: :json
-        expect(response).to have_http_status(:unauthorized)
-      end
-    end
-  end
-
-  describe "GET #url" do
-    before { sign_in user }
-
-    let(:image) { create(:image, user: user, album: album) }
-
-    context "when the owner requests the URL" do
-      before do
-        allow(credential).to receive(:presigned_get_url).and_return(
-          "https://my-bucket.s3.us-east-1.amazonaws.com/albums/1/uuid/photo.jpg?sig=abc"
-        )
-      end
-
-      it "returns http ok" do
-        get :url, params: { id: image.id }, as: :json
-        expect(response).to have_http_status(:ok)
-      end
-
-      it "returns a url key in the response" do
-        get :url, params: { id: image.id }, as: :json
-        json = JSON.parse(response.body)
-        expect(json["url"]).to start_with("https://")
-      end
-    end
-
-    context "when a non-owner requests the URL" do
-      before { sign_in other_user }
-
-      it "returns http forbidden" do
-        get :url, params: { id: image.id }, as: :json
-        expect(response).to have_http_status(:forbidden)
-      end
-    end
-
-    context "when the user has no S3 credentials" do
-      # Override the top-level stub to simulate missing credentials.
-      before { allow_any_instance_of(User).to receive(:s3_credential).and_return(nil) }
-
-      it "returns http not found" do
-        get :url, params: { id: image.id }, as: :json
-        expect(response).to have_http_status(:not_found)
-      end
-    end
-
-    context "without a token" do
-      before { sign_out user }
-
-      it "returns http unauthorized" do
-        get :url, params: { id: image.id }, as: :json
         expect(response).to have_http_status(:unauthorized)
       end
     end

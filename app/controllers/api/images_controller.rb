@@ -1,7 +1,22 @@
 class Api::ImagesController < ApplicationController
   include BaseApi
 
-  before_action :authorize_resource!, only: %i[show url destroy]
+  before_action :authorize_resource!, only: %i[show destroy]
+
+  # GET /api/images?album_id=
+  # Overrides BaseApi#index to pass the credential so the serializer can embed
+  # a presigned URL in each record. Presigning is a local crypto operation —
+  # no S3 network call is made per image.
+  def index
+    render json: serializer.new(resources, params: { credential: current_user.s3_credential })
+                           .serializable_hash.to_json
+  end
+
+  # GET /api/images/:id
+  def show
+    render json: serializer.new(resource, params: { credential: current_user.s3_credential })
+                           .serializable_hash.to_json
+  end
 
   # POST /api/images
   # Expects multipart/form-data with:
@@ -18,21 +33,11 @@ class Api::ImagesController < ApplicationController
     )
 
     if result.success?
-      render json: serializer.new(result.record).serializable_hash.to_json, status: :created
+      render json: serializer.new(result.record, params: { credential: current_user.s3_credential })
+                             .serializable_hash.to_json, status: :created
     else
       render json: { errors: result.error }, status: :unprocessable_content
     end
-  end
-
-  # GET /api/images/:id/url
-  # Returns a short-lived presigned GET URL for the image.
-  # The bucket is private, so the frontend must request this URL to display the image.
-  # The URL expires in 1 hour — the frontend should not cache it beyond that.
-  def url
-    credential = current_user.s3_credential
-    raise ActiveRecord::RecordNotFound, "No S3 credentials on file" unless credential&.persisted?
-
-    render json: { url: credential.presigned_get_url(resource.s3_key) }
   end
 
   # DELETE /api/images/:id
