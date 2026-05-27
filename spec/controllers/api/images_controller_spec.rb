@@ -243,13 +243,13 @@ RSpec.describe Api::ImagesController, type: :controller do
 
     context "when the owner updates tags" do
       it "returns http ok" do
-        patch :update, params: { id: image.id, image: { tags: ["landscape", "nature"] } }, as: :json
+        patch :update, params: { id: image.id, image: { tags: [ "landscape", "nature" ] } }, as: :json
         expect(response).to have_http_status(:ok)
       end
 
       it "returns the correct tags array in the response" do
-        patch :update, params: { id: image.id, image: { tags: ["landscape", "nature"] } }, as: :json
-        expect(JSON.parse(response.body).dig("data", "attributes", "tags")).to eq(["landscape", "nature"])
+        patch :update, params: { id: image.id, image: { tags: [ "landscape", "nature" ] } }, as: :json
+        expect(JSON.parse(response.body).dig("data", "attributes", "tags")).to eq([ "landscape", "nature" ])
       end
     end
 
@@ -278,12 +278,12 @@ RSpec.describe Api::ImagesController, type: :controller do
 
     context "when the owner submits a tag longer than 25 characters" do
       it "returns http unprocessable content" do
-        patch :update, params: { id: image.id, image: { tags: ["a" * 26] } }, as: :json
+        patch :update, params: { id: image.id, image: { tags: [ "a" * 26 ] } }, as: :json
         expect(response).to have_http_status(:unprocessable_content)
       end
 
       it "identifies the tags field in the error response" do
-        patch :update, params: { id: image.id, image: { tags: ["a" * 26] } }, as: :json
+        patch :update, params: { id: image.id, image: { tags: [ "a" * 26 ] } }, as: :json
         expect(JSON.parse(response.body)["errors"]).to be_present
       end
     end

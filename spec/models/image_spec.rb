@@ -30,12 +30,12 @@ RSpec.describe Image, type: :model do
 
   describe "#tags_length" do
     it "is valid when all tags are 25 characters or fewer" do
-      image = build(:image, tags: ["landscape", "a" * 25])
+      image = build(:image, tags: [ "landscape", "a" * 25 ])
       expect(image).to be_valid
     end
 
     it "is invalid when any tag exceeds 25 characters" do
-      image = build(:image, tags: ["ok", "a" * 26])
+      image = build(:image, tags: [ "ok", "a" * 26 ])
       expect(image).not_to be_valid
       expect(image.errors[:tags]).to be_present
     end
