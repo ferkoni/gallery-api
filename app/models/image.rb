@@ -9,7 +9,7 @@ class Image < ApplicationRecord
   end
 
   def self.search_by_title(title)
-    where("title ILIKE ?", "%#{title}%")
+    where("title ILIKE ?", "%#{sanitize_sql_like(title)}%")
   end
 
   def self.search_by_tag(tag)
