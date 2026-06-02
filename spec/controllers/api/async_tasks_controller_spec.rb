@@ -82,7 +82,7 @@ RSpec.describe Api::AsyncTasksController, type: :controller do
   describe "POST #create" do
     before { sign_in user }
 
-    let(:valid_params) { { task_type: "album_download", payload: { album_id: album.id } } }
+    let(:valid_params) { { async_task: { task_type: "album_download", payload: { album_id: album.id } } } }
 
     it "returns http created" do
       post :create, params: valid_params, as: :json
@@ -109,12 +109,12 @@ RSpec.describe Api::AsyncTasksController, type: :controller do
 
     context "with an unknown task_type" do
       it "returns http unprocessable content" do
-        post :create, params: { task_type: "nonexistent", payload: { album_id: album.id } }, as: :json
+        post :create, params: { async_task: { task_type: "nonexistent", payload: { album_id: album.id } } }, as: :json
         expect(response).to have_http_status(:unprocessable_content)
       end
 
       it "returns an error message" do
-        post :create, params: { task_type: "nonexistent", payload: { album_id: album.id } }, as: :json
+        post :create, params: { async_task: { task_type: "nonexistent", payload: { album_id: album.id } } }, as: :json
         expect(JSON.parse(response.body)["errors"]).to eq("Unknown task_type")
       end
     end
@@ -123,12 +123,12 @@ RSpec.describe Api::AsyncTasksController, type: :controller do
       let!(:empty_album) { create(:album, user: user) }
 
       it "returns http unprocessable content" do
-        post :create, params: { task_type: "album_download", payload: { album_id: empty_album.id } }, as: :json
+        post :create, params: { async_task: { task_type: "album_download", payload: { album_id: empty_album.id } } }, as: :json
         expect(response).to have_http_status(:unprocessable_content)
       end
 
       it "returns an error message" do
-        post :create, params: { task_type: "album_download", payload: { album_id: empty_album.id } }, as: :json
+        post :create, params: { async_task: { task_type: "album_download", payload: { album_id: empty_album.id } } }, as: :json
         expect(JSON.parse(response.body)["errors"]).to eq("Album has no images")
       end
     end
@@ -137,7 +137,7 @@ RSpec.describe Api::AsyncTasksController, type: :controller do
       let!(:other_album) { create(:album, user: other_user) }
 
       it "returns 404" do
-        post :create, params: { task_type: "album_download", payload: { album_id: other_album.id } }, as: :json
+        post :create, params: { async_task: { task_type: "album_download", payload: { album_id: other_album.id } } }, as: :json
         expect(response).to have_http_status(:not_found)
       end
     end

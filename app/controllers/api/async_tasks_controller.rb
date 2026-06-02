@@ -40,11 +40,15 @@ class Api::AsyncTasksController < ApplicationController
 
   private
 
+  def async_task_params
+    params.require(:async_task).permit(:task_type, payload: {})
+  end
+
   def task_type_param
-    params[:task_type]
+    async_task_params[:task_type]
   end
 
   def payload_param
-    params.require(:payload).permit!.to_h
+    async_task_params[:payload].to_h
   end
 end
