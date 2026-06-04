@@ -3,10 +3,10 @@ class AlbumDownloadJob < ApplicationJob
     job.mark_task_failed(error)
   end
 
-  def perform(task_id)
+  def perform(album_id, task_id)
     task = AsyncTask.find(task_id)
     user = task.user
-    album = Album.with_user(user).find(task.payload["album_id"])
+    album = Album.with_user(user).find(album_id)
     credential = S3Credential.find_by(user: user)
 
     result = Albums::ZipDownload.call(album: album, user: user, credential: credential)
@@ -20,14 +20,17 @@ class AlbumDownloadJob < ApplicationJob
   end
 
   def mark_task_failed(error)
-    task = AsyncTask.find_by(id: arguments.first)
+    task = AsyncTask.find_by(id: task_id)
     return unless task
     task.update!(status: :failed, result: { "error" => error.message })
-    album_name = Album.find_by(id: task.payload["album_id"])&.name
-    broadcast(task.user_id, task_type: task.task_type, task_id: task.id, status: "failed", album_name: album_name)
+    broadcast(task.user_id, task_type: task.task_type, task_id: task.id, status: "failed",
+      album_name: Album.find_by(id: album_id)&.name)
   end
 
   private
+
+  def album_id = arguments[0]
+  def task_id = arguments[1]
 
   def broadcast(user_id, payload)
     ActionCable.server.broadcast("user_#{user_id}", payload)
