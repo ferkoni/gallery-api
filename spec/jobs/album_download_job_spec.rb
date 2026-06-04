@@ -53,6 +53,15 @@ RSpec.describe AlbumDownloadJob, type: :job do
       )
       described_class.new.perform(task.id)
     end
+
+    it "broadcasts ready status to the user's channel" do
+      expect(ActionCable.server).to receive(:broadcast).with(
+        "user_#{user.id}",
+        hash_including(task_type: "album_download", task_id: task.id, status: "ready",
+          album_name: album.name, url: "https://s3.example.com/zip?sig=abc")
+      )
+      described_class.new.perform(task.id)
+    end
   end
 
   describe "failure path" do
@@ -75,14 +84,29 @@ RSpec.describe AlbumDownloadJob, type: :job do
   end
 
   describe "#mark_task_failed" do
+    let(:error) { StandardError.new("S3 upload failed: bucket not found") }
+    let(:job) { described_class.new(task.id) }
+
     it "transitions the task to failed with the error message" do
-      job = described_class.new(task.id)
-      error = StandardError.new("S3 upload failed: bucket not found")
       job.mark_task_failed(error)
 
       task.reload
       expect(task.status).to eq("failed")
       expect(task.result["error"]).to eq("S3 upload failed: bucket not found")
+    end
+
+    it "broadcasts failed status to the user's channel" do
+      expect(ActionCable.server).to receive(:broadcast).with(
+        "user_#{user.id}",
+        hash_including(task_type: "album_download", task_id: task.id, status: "failed",
+          album_name: album.name)
+      )
+      job.mark_task_failed(error)
+    end
+
+    it "does nothing when the task no longer exists" do
+      task.destroy
+      expect { job.mark_task_failed(error) }.not_to raise_error
     end
   end
 end
