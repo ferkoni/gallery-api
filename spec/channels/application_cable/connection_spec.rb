@@ -8,8 +8,12 @@ RSpec.describe ApplicationCable::Connection, type: :channel do
     JWT.encode(payload, Rails.application.secret_key_base, "HS256")
   end
 
+  def connect_with_token(token)
+    connect "/cable", env: { "HTTP_SEC_WEBSOCKET_PROTOCOL" => "actioncable-v1-json, token.#{token}" }
+  end
+
   it "connects and identifies the current_user with a valid token" do
-    connect "/cable", params: { token: jwt_for(user) }
+    connect_with_token(jwt_for(user))
     expect(connection.current_user).to eq(user)
   end
 
@@ -18,17 +22,17 @@ RSpec.describe ApplicationCable::Connection, type: :channel do
   end
 
   it "rejects a connection with a malformed token" do
-    expect { connect "/cable", params: { token: "not_a_jwt" } }.to have_rejected_connection
+    expect { connect_with_token("not_a_jwt") }.to have_rejected_connection
   end
 
   it "rejects a connection with an expired token" do
     token = jwt_for(user, exp: 1.hour.ago.to_i)
-    expect { connect "/cable", params: { token: token } }.to have_rejected_connection
+    expect { connect_with_token(token) }.to have_rejected_connection
   end
 
   it "rejects a connection when the JTI has been rotated since the token was issued" do
     token = jwt_for(user)
     user.update!(jti: SecureRandom.uuid)
-    expect { connect "/cable", params: { token: token } }.to have_rejected_connection
+    expect { connect_with_token(token) }.to have_rejected_connection
   end
 end

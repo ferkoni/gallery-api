@@ -9,7 +9,7 @@ module ApplicationCable
     private
 
     def find_verified_user
-      token = request.params[:token]
+      token = extract_token
       reject_unauthorized_connection if token.blank?
 
       payload, = JWT.decode(token, Rails.application.secret_key_base, true, algorithms: [ "HS256" ])
@@ -18,6 +18,12 @@ module ApplicationCable
       user
     rescue JWT::DecodeError
       reject_unauthorized_connection
+    end
+
+    def extract_token
+      header = request.headers["Sec-WebSocket-Protocol"].to_s
+      match = header.match(/\btoken\.(\S+)/)
+      match&.[](1)
     end
   end
 end
