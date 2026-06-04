@@ -12,7 +12,7 @@ module ApplicationCable
       token = request.params[:token]
       reject_unauthorized_connection if token.blank?
 
-      payload, = JWT.decode(token, Rails.application.secret_key_base, true, algorithms: ["HS256"])
+      payload, = JWT.decode(token, Rails.application.secret_key_base, true, algorithms: [ "HS256" ])
       user = User.find_by(id: payload["sub"])
       reject_unauthorized_connection unless user && user.jti == payload["jti"]
       user

@@ -23,13 +23,19 @@ class AlbumDownloadJob < ApplicationJob
     task = AsyncTask.find_by(id: task_id)
     return unless task
     task.update!(status: :failed, result: { "error" => error.message })
-    broadcast(task.user_id, task_type: task.task_type, task_id: task.id, status: "failed",
-      album_name: Album.find_by(id: album_id)&.name)
+    broadcast(
+      task.user_id,
+      task_type: task.task_type,
+      task_id: task.id,
+      status: "failed",
+      album_name: Album.find_by(id: album_id)&.name
+    )
   end
 
   private
 
   def album_id = arguments[0]
+
   def task_id = arguments[1]
 
   def broadcast(user_id, payload)
