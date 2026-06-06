@@ -79,6 +79,8 @@ All endpoints are under `/api`. Every request except login and register requires
 
 **JWT revocation via JTI matcher.** Each user row stores a `jti` (JWT ID). Logout rotates it, immediately invalidating any previously issued token — no token blacklist table needed.
 
+**ActionCable authenticated via JWT in `Sec-WebSocket-Protocol`.** Browser WebSocket connections can't carry custom headers, so the token is piggybacked into the `Sec-WebSocket-Protocol` header as `token.<jwt>`. `ApplicationCable::Connection` extracts it, decodes it, and verifies the JTI before the connection is established — the same revocation check that guards HTTP requests. Unauthenticated or expired connections are rejected before any channel subscription is accepted.
+
 **S3 credentials per user, encrypted at rest.** `access_key_id` and `secret_access_key` are encrypted using `ActiveRecord::Encryption` (AES-256-GCM). Credentials are validated against the real bucket on save — bad credentials are rejected before they can cause upload failures later.
 
 **Presigned URLs, not proxied images.** The API never reads image bytes from S3. Instead, the serialiser generates short-lived presigned GET URLs. This keeps the API server stateless and eliminates bandwidth cost for image delivery.
@@ -88,6 +90,56 @@ All endpoints are under `/api`. Every request except login and register requires
 **S3 batch delete on album destroy.** Deleting an album removes all S3 objects in batches of 1000 (the S3 API limit) before touching the database, ensuring no orphaned objects accumulate in the bucket.
 
 **Service objects for S3 operations.** All S3 interactions (`Images::Upload`, `Images::Destroy`, `Images::AlbumDestroy`, `Albums::ZipDownload`) are encapsulated in service objects that return a result struct. Controllers only decide what HTTP status to render.
+
+---
+
+## Testing
+
+```bash
+bundle exec rspec
+```
+
+Coverage is reported by SimpleCov (HTML + summary). Covered areas:
+
+- **Controllers** — all CRUD endpoints for albums, images, async tasks, S3 credentials, and users; authentication and authorisation enforced at the controller layer
+- **Services** — `Images::Upload`, `Images::Destroy`, `Images::AlbumDestroy`, `Albums::ZipDownload`; S3 calls are stubbed via the AWS SDK test doubles
+- **Models** — validations, associations, and `Filterable` / `Userable` concerns
+- **Jobs** — `AlbumDownloadJob` end-to-end (enqueue → run → broadcast)
+- **Channels** — `ApplicationCable::Connection` (valid token, expired token, rotated JTI, missing token)
+
+---
+
+## Observability
+
+Two health endpoints:
+
+| Path | What it checks |
+|---|---|
+| `GET /up` | Rails boot check (returns 200 if the app started without exceptions) |
+| `GET /health` | Active DB probe (`SELECT 1`) — returns `{"status":"ok","database":"ok"}` or 503 on failure |
+
+Rate limiting is handled by `rack-attack` (configured in `config/initializers/rack_attack.rb`).
+
+Security scanning runs in CI via `brakeman` (static analysis) and `bundler-audit` (known CVEs in dependencies).
+
+---
+
+## Deployment
+
+The `Dockerfile` is a multi-stage production build (Ruby 3.4 slim base, jemalloc enabled, non-root `rails` user, Thruster HTTP accelerator):
+
+```bash
+docker build -t gallery-api .
+docker run -d -p 80:80 \
+  -e RAILS_MASTER_KEY=<value from config/master.key> \
+  --name gallery-api gallery-api
+```
+
+For full-stack deployment the project is Kamal-ready (`gem "kamal"` in the Gemfile). For local development only PostgreSQL runs in Docker:
+
+```bash
+docker compose up -d   # starts postgres:16-alpine with a persistent volume
+```
 
 ---
 
@@ -118,13 +170,5 @@ curl http://localhost:3000/health
 | `POSTGRES_DB` | DB name | `gallery_api_development` |
 | `POSTGRES_HOST` | DB host | `localhost` |
 | `POSTGRES_PORT` | DB port | `5432` |
-
----
-
-## Tests
-
-```bash
-bundle exec rspec
-```
 
 ---
